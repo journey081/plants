@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Information Sheets</title>
+<meta name="description" content="Plant information sheets for a Southeast Texas garden, each with a printable PDF.">
+<meta name="theme-color" content="#5a2e4a">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.intro{max-width:720px;color:var(--muted)}
+.plist{display:grid;gap:18px;grid-template-columns:1fr;margin-top:22px}
+.pcard{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(0,0,0,.05);transition:transform .1s,box-shadow .15s}
+.pcard:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.09)}
+.pcard img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.pbody{padding:14px 16px 16px}.pbody h2{font-family:Georgia,serif;color:var(--plum);margin:4px 0 2px;font-size:1.3rem}
+.pbody .bot{font-family:Georgia,serif;font-style:italic;color:var(--green);margin:0}.pbody .tag{margin:6px 0 0;color:var(--muted);font-size:.92rem}
+.cat{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--plum2)}
+@media (min-width:700px){.plist{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1100px){.plist{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<main class="wrap">
+  <p class="kicker">Southeast Texas garden</p>
+  <h1>Plant Information Sheets</h1>
+  <p class="intro">Care guides for the plants in our garden and home. Each page has the full sheet in a phone-friendly layout, plus a printable 2-page PDF with a QR code.</p>
+  <div class="plist">
+    <a class="pcard" href="san-marzano-tomato/"><img src="san-marzano-tomato/images/photo-plant-illustrative-700.jpg" alt="A tall San Marzano tomato plant tied to a wooden stake in a mulched raised bed, with trusses of long green and red plum tomatoes" loading="lazy">
+      <div class="pbody"><span class="cat">Vegetables</span><h2>San Marzano Tomato</h2><p class="bot"><em>Solanum lycopersicum</em> &lsquo;San Marzano&rsquo;</p><p class="tag">Heirloom Italian paste tomato</p></div></a>
+  </div>
+  <footer>Information sheets created with AI assistance.</footer>
+</main>
+</body>
+</html>
