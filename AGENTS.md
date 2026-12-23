@@ -13,8 +13,12 @@ rule here, stop and say so in the pull request instead of working around it.
 
 ## Git and pull requests
 - Work on a new branch. Never commit directly to main.
-- Open a pull request for every change. Never merge a pull request, never push to
-  main, and never enable auto-merge.
+- Open a pull request for every change. Never push directly to main, and never
+  enable auto-merge.
+- Merging: Brian's standing merge OK in journey081/agent-rules (RULES.md) covers
+  agents' pull requests after a light review. Merge only when Brian has asked
+  for that merge or the standing merge OK applies, and only after the pull
+  request's checks pass.
 - Never delete, rename or force-push any branch or tag. Branch cleanup is Brian's
   decision only. (GitHub's own "auto-delete head branches" setting may be on for
   this repo; do not change repository settings.)
