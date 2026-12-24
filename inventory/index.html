@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Inventory &amp; Avery 5167 Labels</title>
+<meta name="description" content="Count your plants and print exactly the Avery 5167 labels you need, with QR codes to each plant information page.">
+<meta name="theme-color" content="#5a2e4a">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="inventory.css">
+</head>
+<body>
+<div class="topbar"></div>
+<main class="wrap">
+  <nav class="crumb"><a href="../">&larr; All plant information sheets</a></nav>
+  <p class="kicker">Southeast Texas garden</p>
+  <h1>Plant Inventory &amp; Labels</h1>
+  <p class="intro">Walk around and count each kind of plant. Counts are saved on this device automatically. Then download an Avery 5167 label sheet (80 labels, 1.75&Prime; &times; 0.5&Prime;) with that many labels for each plant, each with a QR code to its information page.</p>
+
+  <section class="panel summary" aria-live="polite">
+    <div class="stats">
+      <div><span class="num" id="st-types">0</span><span class="lbl">plant types counted</span></div>
+      <div><span class="num" id="st-labels">0</span><span class="lbl">labels</span></div>
+      <div><span class="num" id="st-sheets">0</span><span class="lbl">Avery 5167 sheets</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Counts</h2>
+    <div class="controls">
+      <input type="search" id="q" class="search" placeholder="Find a plant&hellip;" autocomplete="off" aria-label="Find a plant">
+      <select id="f-cat" aria-label="Filter by type"><option value="">All types</option></select>
+    </div>
+    <div class="quick">
+      <button type="button" id="all1">Set all to 1</button>
+      <button type="button" id="clear">Clear all</button>
+      <button type="button" id="only" aria-pressed="false">Show only counted</button>
+    </div>
+    <p id="listcount" class="muted small"></p>
+    <ul class="inv" id="list"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Print labels</h2>
+    <div class="printopts">
+      <label for="start">Start at label # (1&ndash;80)
+        <input type="number" id="start" min="1" max="80" step="1" value="1" inputmode="numeric">
+      </label>
+      <p class="muted small">Use this to reuse a partly used sheet: if labels 1&ndash;6 are already used, start at 7. Numbering runs left to right, top to bottom.</p>
+    </div>
+    <button type="button" id="pdf" class="btn btn-primary big">Download Avery 5167 PDF</button>
+    <p id="pdfmsg" class="muted small" role="status"></p>
+    <p class="muted small">Print the PDF at <strong>100% / actual size</strong> (not &ldquo;Fit&rdquo; or &ldquo;Shrink to printable area&rdquo;). The PDF is US Letter size and made right in your browser.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Move counts between devices</h2>
+    <p class="muted small">Count on your phone, then open the same counts on your PC to print.</p>
+    <div class="quick">
+      <button type="button" id="share">Copy / share inventory link</button>
+      <button type="button" id="csv-export">Export CSV</button>
+      <label class="filebtn">Import CSV<input type="file" id="csv-import" accept=".csv,text/csv"></label>
+    </div>
+    <textarea id="shareurl" class="shareurl" readonly hidden aria-label="Inventory link"></textarea>
+    <p id="xfermsg" class="muted small" role="status"></p>
+    <p class="muted small">CSV columns: <code>slug,common_name,count</code>.</p>
+  </section>
+
+  <section class="panel howto">
+    <h2>How to use it</h2>
+    <ol>
+      <li>On your phone or tablet, tap <strong>+</strong> (or type a number) for each plant you have.</li>
+      <li>Tap <strong>Copy / share inventory link</strong> and send the link to yourself, or use <strong>Export CSV</strong>.</li>
+      <li>On your PC, open the link (it loads the same counts), set <strong>Start at label #</strong> if reusing a sheet, and tap <strong>Download Avery 5167 PDF</strong>.</li>
+      <li>Print on the Brother color laser printer at 100% / actual size.</li>
+    </ol>
+  </section>
+
+  <footer>Information sheets created with AI assistance.</footer>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="../assets/plants-data.js"></script>
+<script src="../assets/qrcode-bundle.js"></script>
+<script src="../assets/label-pdf.js"></script>
+<script src="inventory.js"></script>
+</body>
+</html>
