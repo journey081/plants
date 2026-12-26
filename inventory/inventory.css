@@ -26,7 +26,11 @@ li.row img{width:52px;height:52px;object-fit:cover;border-radius:10px}
 .step button:disabled{opacity:.35;cursor:default}
 .step input{width:58px;height:46px;text-align:center;font:inherit;font-size:1.15rem;font-weight:700;border:2px solid var(--line);border-radius:10px;-moz-appearance:textfield}
 .step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.printopts{display:flex;flex-direction:column;gap:12px}
 .printopts label{display:flex;flex-direction:column;gap:4px;font-weight:700;color:var(--green);max-width:260px}
+.printopts label.tplopt{max-width:440px}
+.printopts select{font-weight:400;color:var(--ink)}
+.printopts p{margin:0}
 .printopts input{font:inherit;font-size:1.15rem;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:10px;width:120px}
 .big{width:100%;min-height:58px;font-size:1.15rem;cursor:pointer;margin-top:8px}
 .big:disabled{opacity:.5;cursor:default}

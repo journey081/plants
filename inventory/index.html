@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plant Inventory &amp; Avery 5167 Labels</title>
-<meta name="description" content="Count your plants and print exactly the Avery 5167 labels you need, with QR codes to each plant information page.">
+<title>Plant Inventory &amp; Avery 5167 / 5160 Labels</title>
+<meta name="description" content="Count your plants and print exactly the Avery 5167 or Avery 5160 labels you need, with QR codes to each plant information page.">
 <meta name="theme-color" content="#5a2e4a">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../assets/site.css">
@@ -16,13 +16,13 @@
   <nav class="crumb"><a href="../">&larr; All plant information sheets</a></nav>
   <p class="kicker">Southeast Texas garden</p>
   <h1>Plant Inventory &amp; Labels</h1>
-  <p class="intro">Walk around and count each kind of plant. Counts are saved on this device automatically. Then download an Avery 5167 label sheet (80 labels, 1.75&Prime; &times; 0.5&Prime;) with that many labels for each plant, each with a QR code to its information page.</p>
+  <p class="intro">Walk around and count each kind of plant. Counts are saved on this device automatically. Then download an Avery 5167 (80 labels, 1.75&Prime; &times; 0.5&Prime;) or Avery 5160 (30 labels, 2-5/8&Prime; &times; 1&Prime;) label sheet with that many labels for each plant, each with a QR code to its information page.</p>
 
   <section class="panel summary" aria-live="polite">
     <div class="stats">
       <div><span class="num" id="st-types">0</span><span class="lbl">plant types counted</span></div>
       <div><span class="num" id="st-labels">0</span><span class="lbl">labels</span></div>
-      <div><span class="num" id="st-sheets">0</span><span class="lbl">Avery 5167 sheets</span></div>
+      <div><span class="num" id="st-sheets">0</span><span class="lbl" id="st-sheets-lbl">Avery 5167 sheets</span></div>
     </div>
   </section>
 
@@ -44,7 +44,13 @@
   <section class="panel">
     <h2>Print labels</h2>
     <div class="printopts">
-      <label for="start">Start at label # (1&ndash;80)
+      <label class="tplopt" for="template">Label sheet
+        <select id="template">
+          <option value="5167">Avery 5167 (1.75&Prime;&times;0.5&Prime;, 80-up)</option>
+          <option value="5160">Avery 5160 (2-5/8&Prime;&times;1&Prime;, 30-up)</option>
+        </select>
+      </label>
+      <label for="start"><span id="start-lbl">Start at label # (1&ndash;80)</span>
         <input type="number" id="start" min="1" max="80" step="1" value="1" inputmode="numeric">
       </label>
       <p class="muted small">Use this to reuse a partly used sheet: if labels 1&ndash;6 are already used, start at 7. Numbering runs left to right, top to bottom.</p>
@@ -72,7 +78,7 @@
     <ol>
       <li>On your phone or tablet, tap <strong>+</strong> (or type a number) for each plant you have.</li>
       <li>Tap <strong>Copy / share inventory link</strong> and send the link to yourself, or use <strong>Export CSV</strong>.</li>
-      <li>On your PC, open the link (it loads the same counts), set <strong>Start at label #</strong> if reusing a sheet, and tap <strong>Download Avery 5167 PDF</strong>.</li>
+      <li>On your PC, open the link (it loads the same counts), pick <strong>Avery 5167</strong> or <strong>Avery 5160</strong>, set <strong>Start at label #</strong> if reusing a sheet, and tap the download button.</li>
       <li>Print on the Brother color laser printer at 100% / actual size.</li>
     </ol>
   </section>

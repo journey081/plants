@@ -65,6 +65,33 @@ check('sample PDF has no text overflow', r.overflows.length === 0, r.overflows.j
 // 3) geometry constants match make_avery5167.py
 const T = L.TEMPLATE;
 check('Avery 5167 geometry', T.labelW === 126 && T.labelH === 36 && T.left === 20.25 && T.top === 36 && T.hPitch === 148.5 && T.vPitch === 36 && T.perPage === 80);
+check('default TEMPLATE is Avery 5167', L.TEMPLATE === L.TEMPLATES['5167'] && r.template === '5167');
+
+// 4) Avery 5160 (30-up, 2-5/8" x 1", standard 3 x 10 grid)
+const T5160 = L.TEMPLATES['5160'];
+check('Avery 5160 geometry', T5160 && T5160.labelW === 189 && T5160.labelH === 72 && T5160.left === 13.5 && T5160.top === 36 && T5160.hPitch === 198 && T5160.vPitch === 72 && T5160.cols === 3 && T5160.rows === 10 && T5160.perPage === 30);
+const origins5160 = Array.from({ length: T5160.perPage }, (_, i) => L.labelOrigin(i, '5160'));
+const inBounds5160 = origins5160.every(([x, y]) => x >= 13.5 && x + T5160.labelW <= 612 - 13.5 + 1e-6 && y >= 36 && y + T5160.labelH <= 792 - 36 + 1e-6);
+check('Avery 5160 all 30 slots match US Letter margins', inBounds5160 && origins5160[0][0] === 13.5 && origins5160[0][1] === 684 && origins5160[29][0] === 409.5 && origins5160[29][1] === 36);
+
+labels = L.expandLabels(byName, one);
+r = L.buildPdf(labels, { startAt: 1, template: '5160' });
+fs.writeFileSync(path.join(outDir, 'all51-5160.pdf'), Buffer.from(r.bytes));
+fs.writeFileSync(path.join(outDir, 'all51-5160.expected.txt'), labels.map(p => L.plantUrl(p.slug)).join('\n') + '\n');
+check('Avery 5160 all-51 PDF is 2 Letter pages', r.template === '5160' && r.labels === 51 && pageCount(r.bytes) === 2 && mediaBox(r.bytes) === '0 0 612 792', pageCount(r.bytes));
+check('Avery 5160 all-51 PDF has no text overflow', r.overflows.length === 0, r.overflows.join(','));
+check('Avery 5160 all-51 PDF is vector with 5160 title', !Buffer.from(r.bytes).toString('latin1').includes('/Subtype /Image') && Buffer.from(r.bytes).toString('latin1').includes('/Title (Plant labels - Avery 5160)'));
+
+labels = L.expandLabels(byName, sample);
+r = L.buildPdf(labels, { startAt: 7, template: '5160' });
+fs.writeFileSync(path.join(outDir, 'sample-multi-start7-5160.pdf'), Buffer.from(r.bytes));
+fs.writeFileSync(path.join(outDir, 'sample-multi-start7-5160.expected.txt'), labels.map(p => L.plantUrl(p.slug)).join('\n') + '\n');
+check('Avery 5160 84 labels starting at #7 need 3 pages', pageCount(r.bytes) === 3, pageCount(r.bytes));
+check('Avery 5160 sample PDF is Letter', mediaBox(r.bytes) === '0 0 612 792');
+check('Avery 5160 sample PDF has no text overflow', r.overflows.length === 0, r.overflows.join(','));
+
+const clamped = L.buildPdf(labels.slice(0, 1), { startAt: 31, template: '5160' });
+check('Avery 5160 startAt > 30 resets to 1', clamped.startAt === 1, clamped.startAt);
 
 console.log(failures ? failures + ' failure(s)' : 'All checks passed');
 process.exit(failures ? 1 : 0);

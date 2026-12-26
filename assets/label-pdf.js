@@ -1,23 +1,51 @@
-/* Avery 5167 plant label PDF builder (pure JS, vector output, no dependencies
-   besides the bundled QRGen). Mirrors make_avery5167.py geometry and layout.
+/* Avery 5167 & Avery 5160 plant label PDF builder (pure JS, vector output, no
+   dependencies besides the bundled QRGen). Avery 5167 mirrors make_avery5167.py
+   geometry and layout; Avery 5160 uses the standard 30-up address label layout.
    Works in the browser (window.LabelPDF) and in Node (module.exports).
    Created with AI assistance for Journey018. */
 (function (root) {
   'use strict';
 
-  // ---- Avery 5167 geometry (gLabels values, same as make_avery5167.py) ----
+  // ---- Label sheet templates (US Letter, 612 x 792 pt) ----
+  // Avery 5167: gLabels values, same as make_avery5167.py.
+  // Avery 5160: standard 30-up address label layout
+  //             (2-5/8" x 1", 3 x 10, 3/16" side margins, 1/8" col gap, 1/2" top/bottom).
   var IN = 72;
-  var T = {
-    pageW: 612, pageH: 792,
-    labelW: 1.75 * IN, labelH: 0.5 * IN,
-    left: 0.28125 * IN, top: 0.5 * IN,
-    hPitch: 2.0625 * IN, vPitch: 0.5 * IN,
-    cols: 4, rows: 20,
-    padX: 0.04 * IN, padY: 0.04 * IN,
-    qrSize: 0.40 * IN, qrGap: 0.04 * IN,
-    minFont: 5.0, commonMax: 8.0, sciOffset: 1.15, gapPt: 0.6
+  var TEMPLATES = {
+    '5167': {
+      id: '5167',
+      name: 'Avery 5167',
+      pageW: 612, pageH: 792,
+      labelW: 1.75 * IN, labelH: 0.5 * IN,
+      left: 0.28125 * IN, top: 0.5 * IN,
+      hPitch: 2.0625 * IN, vPitch: 0.5 * IN,
+      cols: 4, rows: 20, perPage: 80,
+      padX: 0.04 * IN, padY: 0.04 * IN,
+      qrSize: 0.40 * IN, qrGap: 0.04 * IN,
+      minFont: 5.0, commonMax: 8.0, sciOffset: 1.15, gapPt: 0.6,
+      maxCommonLines: 2, maxSciLines: 2
+    },
+    '5160': {
+      id: '5160',
+      name: 'Avery 5160',
+      pageW: 612, pageH: 792,
+      labelW: 2.625 * IN, labelH: 1.0 * IN,
+      left: 0.1875 * IN, top: 0.5 * IN,
+      hPitch: 2.75 * IN, vPitch: 1.0 * IN,
+      cols: 3, rows: 10, perPage: 30,
+      padX: 0.09 * IN, padY: 0.08 * IN,
+      qrSize: 0.80 * IN, qrGap: 0.09 * IN,
+      minFont: 6.5, commonMax: 12.0, sciOffset: 2.0, gapPt: 2.0,
+      maxCommonLines: 3, maxSciLines: 3
+    }
   };
-  T.perPage = T.cols * T.rows;
+  var DEFAULT_TEMPLATE = '5167';
+  var T = TEMPLATES[DEFAULT_TEMPLATE];
+  function getTemplate(tplOrId) {
+    if (!tplOrId) return T;
+    if (typeof tplOrId === 'string') return TEMPLATES[tplOrId] || T;
+    return tplOrId;
+  }
   var QR_BORDER = 4;
   var BASE_URL = 'https://journey081.github.io/plants/';
 
@@ -215,19 +243,22 @@
       return line.length ? mergeRuns(line) : [];
     }).filter(function (ln) { return ln.length; });
   }
-  function fitLabelText(common, sciRuns, maxWidth, maxHeight) {
-    var size = T.commonMax, best = null, candidate = null;
-    while (size + 1e-6 >= T.minFont) {
-      var sciSize = Math.max(T.minFont, size - T.sciOffset);
+  function fitLabelText(common, sciRuns, maxWidth, maxHeight, tpl) {
+    tpl = tpl || T;
+    var size = tpl.commonMax, best = null, candidate = null;
+    var maxCommonLines = tpl.maxCommonLines || 2;
+    var maxSciLines = tpl.maxSciLines || 2;
+    while (size + 1e-6 >= tpl.minFont) {
+      var sciSize = Math.max(tpl.minFont, size - tpl.sciOffset);
       var commonLines = wrapPlain(common, 'HB', size, maxWidth);
       var sciLines = wrapRuns(sciRuns, sciSize, maxWidth);
-      var commonLeading = size * 1.12, sciLeading = sciSize * 1.15, gap = T.gapPt;
+      var commonLeading = size * 1.12, sciLeading = sciSize * 1.15, gap = tpl.gapPt;
       var height = 0;
       if (commonLines.length) height += commonLeading * commonLines.length;
       if (commonLines.length && sciLines.length) height += gap;
       if (sciLines.length) height += sciLeading * sciLines.length;
       var overflow = height > maxHeight;
-      var tooMany = commonLines.length > 2 || sciLines.length > 2;
+      var tooMany = commonLines.length > maxCommonLines || sciLines.length > maxSciLines;
       var lineOverflow = commonLines.some(function (l) { return textWidth(l, 'HB', size) > maxWidth + 0.2; }) ||
         sciLines.some(function (l) { return runsWidth(l, sciSize) > maxWidth + 0.2; });
       candidate = { commonSize: size, sciSize: sciSize, commonLines: commonLines, sciLines: sciLines,
@@ -240,21 +271,22 @@
   }
 
   // ---- Layout ----
-  function labelOrigin(indexOnPage) {
-    var col = indexOnPage % T.cols, row = Math.floor(indexOnPage / T.cols);
-    return [T.left + col * T.hPitch, T.pageH - T.top - (row + 1) * T.vPitch];
+  function labelOrigin(indexOnPage, tplOrId) {
+    var tpl = getTemplate(tplOrId);
+    var col = indexOnPage % tpl.cols, row = Math.floor(indexOnPage / tpl.cols);
+    return [tpl.left + col * tpl.hPitch, tpl.pageH - tpl.top - (row + 1) * tpl.vPitch];
   }
   function plantUrl(slug) { return BASE_URL + slug + '/'; }
 
-  function drawLabel(ops, plant, origin, opts) {
+  function drawLabel(ops, plant, origin, tpl, opts) {
     var x = origin[0], y = origin[1];
     if (opts && opts.guides) {
-      ops.push('q 0.75 0.75 0.75 RG 0.3 w ' + fmt(x) + ' ' + fmt(y) + ' ' + fmt(T.labelW) + ' ' + fmt(T.labelH) + ' re S Q');
+      ops.push('q 0.75 0.75 0.75 RG 0.3 w ' + fmt(x) + ' ' + fmt(y) + ' ' + fmt(tpl.labelW) + ' ' + fmt(tpl.labelH) + ' re S Q');
     }
-    var qrX = x + T.padX, qrY = y + (T.labelH - T.qrSize) / 2;
+    var qrX = x + tpl.padX, qrY = y + (tpl.labelH - tpl.qrSize) / 2;
     var matrix = root.QRGen.matrix(plantUrl(plant.slug), 'M');
-    var modules = matrix.length, total = modules + 2 * QR_BORDER, mod = T.qrSize / total;
-    ops.push('q 1 1 1 rg ' + fmt(qrX) + ' ' + fmt(qrY) + ' ' + fmt(T.qrSize) + ' ' + fmt(T.qrSize) + ' re f');
+    var modules = matrix.length, total = modules + 2 * QR_BORDER, mod = tpl.qrSize / total;
+    ops.push('q 1 1 1 rg ' + fmt(qrX) + ' ' + fmt(qrY) + ' ' + fmt(tpl.qrSize) + ' ' + fmt(tpl.qrSize) + ' re f');
     ops.push('0 0 0 rg');
     for (var r = 0; r < modules; r++) {
       for (var c = 0; c < modules; c++) {
@@ -263,11 +295,11 @@
       }
     }
     ops.push('Q');
-    var textX = qrX + T.qrSize + T.qrGap;
-    var maxW = (x + T.labelW - T.padX) - textX;
-    var maxH = T.labelH - 2 * T.padY;
-    var layout = fitLabelText(plant.common, scientificRuns(plant), maxW, maxH);
-    var textTop = y + (T.labelH + layout.height) / 2;
+    var textX = qrX + tpl.qrSize + tpl.qrGap;
+    var maxW = (x + tpl.labelW - tpl.padX) - textX;
+    var maxH = tpl.labelH - 2 * tpl.padY;
+    var layout = fitLabelText(plant.common, scientificRuns(plant), maxW, maxH, tpl);
+    var textTop = y + (tpl.labelH + layout.height) / 2;
     var cursor = textTop;
     ops.push('0.08 0.08 0.08 rg');
     layout.commonLines.forEach(function (line) {
@@ -284,7 +316,7 @@
         tx += textWidth(run[0], fk, layout.sciSize);
       });
     });
-    var overflow = layout.overflow || cursor < y + T.padY - 0.4 || textTop > y + T.labelH - T.padY + 0.4;
+    var overflow = layout.overflow || cursor < y + tpl.padY - 0.4 || textTop > y + tpl.labelH - tpl.padY + 0.4;
     return { overflow: overflow, common: plant.common };
   }
 
@@ -301,21 +333,22 @@
 
   function buildPdf(labels, options) {
     options = options || {};
+    var tpl = getTemplate(options.template);
     var start = Math.floor(Number(options.startAt) || 1);
-    if (!(start >= 1 && start <= T.perPage)) start = 1;
+    if (!(start >= 1 && start <= tpl.perPage)) start = 1;
     var slots = [];
     for (var i = 0; i < start - 1; i++) slots.push(null);
     labels.forEach(function (p) { slots.push(p); });
-    var pages = Math.max(1, Math.ceil(slots.length / T.perPage));
+    var pages = Math.max(1, Math.ceil(slots.length / tpl.perPage));
     var overflows = [];
     var pageStreams = [];
     for (var pg = 0; pg < pages; pg++) {
       var ops = [];
-      for (var k = 0; k < T.perPage; k++) {
-        var idx = pg * T.perPage + k;
+      for (var k = 0; k < tpl.perPage; k++) {
+        var idx = pg * tpl.perPage + k;
         if (idx >= slots.length) break;
         if (!slots[idx]) continue;
-        var info = drawLabel(ops, slots[idx], labelOrigin(k), options);
+        var info = drawLabel(ops, slots[idx], labelOrigin(k, tpl), tpl, options);
         if (info.overflow) overflows.push(info.common);
       }
       pageStreams.push(ops.join('\n') + '\n');
@@ -331,12 +364,12 @@
     var kids = [];
     pageStreams.forEach(function (stream) {
       var contentId = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream');
-      var pageId = add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ' + fontIds.HB + ' 0 R /F2 ' + fontIds.TR + ' 0 R /F3 ' + fontIds.TI + ' 0 R >> >> /Contents ' + contentId + ' 0 R >>');
+      var pageId = add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + tpl.pageW + ' ' + tpl.pageH + '] /Resources << /Font << /F1 ' + fontIds.HB + ' 0 R /F2 ' + fontIds.TR + ' 0 R /F3 ' + fontIds.TI + ' 0 R >> >> /Contents ' + contentId + ' 0 R >>');
       kids.push(pageId + ' 0 R');
     });
     objs[catalogId - 1] = '<< /Type /Catalog /Pages ' + pagesId + ' 0 R >>';
     objs[pagesId - 1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
-    var infoId = add('<< /Title (Plant labels - Avery 5167) /Author (Journey018) /Creator (plants inventory label printer, created with AI assistance) >>');
+    var infoId = add('<< /Title (Plant labels - ' + pdfString(tpl.name) + ') /Author (Journey018) /Creator (plants inventory label printer, created with AI assistance) >>');
     var pdf = '%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n';
     var offsets = [];
     objs.forEach(function (body, i) {
@@ -349,10 +382,10 @@
     pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root ' + catalogId + ' 0 R /Info ' + infoId + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
     var bytes = new Uint8Array(pdf.length);
     for (var b = 0; b < pdf.length; b++) bytes[b] = pdf.charCodeAt(b) & 0xff;
-    return { bytes: bytes, pages: pages, labels: labels.length, startAt: start, overflows: overflows };
+    return { bytes: bytes, pages: pages, labels: labels.length, startAt: start, overflows: overflows, template: tpl.id };
   }
 
-  var api = { TEMPLATE: T, buildPdf: buildPdf, expandLabels: expandLabels, plantUrl: plantUrl, scientificRuns: scientificRuns, labelOrigin: labelOrigin };
+  var api = { TEMPLATE: T, TEMPLATES: TEMPLATES, getTemplate: getTemplate, buildPdf: buildPdf, expandLabels: expandLabels, plantUrl: plantUrl, scientificRuns: scientificRuns, labelOrigin: labelOrigin };
   root.LabelPDF = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
