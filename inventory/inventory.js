@@ -1,4 +1,4 @@
-/* Plant inventory + Avery 5167 multi-copy label printer.
+/* Plant inventory + Avery 5167 / 5160 multi-copy label printer.
    Counts are kept in localStorage; a shared link carries non-zero counts in the URL hash.
    Created with AI assistance for Journey018. */
 (function () {
@@ -14,6 +14,13 @@
   function $(id) { return document.getElementById(id); }
   var list = $('list');
 
+  function currentTemplate() {
+    var sel = $('template');
+    return LabelPDF.getTemplate(sel ? sel.value : '5167');
+  }
+  function isValidTemplate(id) {
+    return Boolean(LabelPDF.TEMPLATES && Object.prototype.hasOwnProperty.call(LabelPDF.TEMPLATES, id));
+  }
   function clampCount(v) {
     var n = Math.floor(Number(v));
     if (!isFinite(n) || n < 0) n = 0;
@@ -25,20 +32,23 @@
     return {};
   }
   function saveLocal() {
-    try { localStorage.setItem(KEY, JSON.stringify({ counts: counts, start: startAt() })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ counts: counts, start: startAt(), template: currentTemplate().id })); } catch (e) {}
   }
 
-  // ---- URL hash encoding: #inv=zz-plant:3,golden-pothos:2&start=7 ----
+  // ---- URL hash encoding: #inv=zz-plant:3,golden-pothos:2&start=7&template=5160 ----
   function encodeHash() {
     var parts = [];
     PLANTS.forEach(function (p) { var n = counts[p.slug] || 0; if (n > 0) parts.push(p.slug + ':' + n); });
     var h = 'inv=' + parts.join(',');
     if (startAt() !== 1) h += '&start=' + startAt();
+    var tplId = currentTemplate().id;
+    if (tplId !== '5167') h += '&template=' + tplId;
     return '#' + h;
   }
   function decodeHash(hash) {
     if (!hash || hash.indexOf('inv=') === -1) return null;
-    var out = { counts: {}, start: null };
+    var out = { counts: {}, start: null, template: null };
+    var rawStart = null;
     hash.replace(/^#/, '').split('&').forEach(function (kv) {
       var i = kv.indexOf('='), k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1));
       if (k === 'inv') {
@@ -50,16 +60,31 @@
           if (bySlug[slug]) out.counts[slug] = n;
         });
       } else if (k === 'start') {
-        var s = parseInt(v, 10); if (s >= 1 && s <= 80) out.start = s;
+        var s = parseInt(v, 10); if (isFinite(s)) rawStart = s;
+      } else if (k === 'template') {
+        if (isValidTemplate(v)) out.template = v;
       }
     });
+    var maxStart = LabelPDF.getTemplate(out.template || '5167').perPage;
+    if (rawStart >= 1 && rawStart <= maxStart) out.start = rawStart;
     return out;
   }
 
   function startAt() {
     var s = parseInt($('start').value, 10);
-    if (!(s >= 1 && s <= 80)) s = 1;
+    var max = currentTemplate().perPage;
+    if (!(s >= 1 && s <= max)) s = 1;
     return s;
+  }
+  function syncTemplateUI() {
+    var tpl = currentTemplate();
+    var startEl = $('start');
+    startEl.max = String(tpl.perPage);
+    var s = parseInt(startEl.value, 10);
+    if (!(s >= 1 && s <= tpl.perPage)) startEl.value = '1';
+    $('start-lbl').textContent = 'Start at label # (1\u2013' + tpl.perPage + ')';
+    $('st-sheets-lbl').textContent = tpl.name + ' sheets';
+    $('pdf').textContent = 'Download ' + tpl.name + ' PDF';
   }
 
   // ---- Rendering ----
@@ -97,7 +122,7 @@
   function totals() {
     var types = 0, labels = 0;
     PLANTS.forEach(function (p) { var n = counts[p.slug] || 0; if (n > 0) { types++; labels += n; } });
-    var sheets = labels ? Math.ceil((labels + startAt() - 1) / 80) : 0;
+    var sheets = labels ? Math.ceil((labels + startAt() - 1) / currentTemplate().perPage) : 0;
     return { types: types, labels: labels, sheets: sheets };
   }
   function updateSummary() {
@@ -200,14 +225,17 @@
   buildList();
   var saved = loadLocal();
   counts = (saved && saved.counts) || {};
+  if (saved && isValidTemplate(saved.template)) $('template').value = saved.template;
   if (saved && saved.start) $('start').value = saved.start;
   var fromHash = decodeHash(location.hash);
   var hashNotice = '';
   if (fromHash) {
     counts = fromHash.counts;
+    if (fromHash.template) $('template').value = fromHash.template;
     if (fromHash.start) $('start').value = fromHash.start;
     hashNotice = 'Loaded counts from the shared inventory link.';
   }
+  syncTemplateUI();
   Object.keys(counts).forEach(function (s) { if (!bySlug[s] || !clampCount(counts[s])) delete counts[s]; else counts[s] = clampCount(counts[s]); });
   saveLocal();
   refreshRows();
@@ -233,6 +261,7 @@
   });
   $('q').addEventListener('input', applyFilter);
   $('f-cat').addEventListener('change', applyFilter);
+  $('template').addEventListener('change', function () { syncTemplateUI(); saveLocal(); updateSummary(); });
   $('start').addEventListener('change', function () { $('start').value = startAt(); saveLocal(); updateSummary(); });
   $('start').addEventListener('input', updateSummary);
   $('all1').addEventListener('click', function () {
@@ -250,9 +279,10 @@
   $('pdf').addEventListener('click', function () {
     var labels = LabelPDF.expandLabels(PLANTS, counts);
     if (!labels.length) { $('pdfmsg').textContent = 'Count at least one plant first.'; return; }
-    var res = LabelPDF.buildPdf(labels, { startAt: startAt() });
-    download(new Blob([res.bytes], { type: 'application/pdf' }), 'plant-labels_avery-5167_inventory_' + stamp() + '.pdf');
-    $('pdfmsg').textContent = 'Made ' + res.labels + ' label' + (res.labels === 1 ? '' : 's') + ' on ' + res.pages + ' sheet' + (res.pages === 1 ? '' : 's') +
+    var tpl = currentTemplate();
+    var res = LabelPDF.buildPdf(labels, { startAt: startAt(), template: tpl.id });
+    download(new Blob([res.bytes], { type: 'application/pdf' }), 'plant-labels_avery-' + tpl.id + '_inventory_' + stamp() + '.pdf');
+    $('pdfmsg').textContent = 'Made ' + res.labels + ' ' + tpl.name + ' label' + (res.labels === 1 ? '' : 's') + ' on ' + res.pages + ' sheet' + (res.pages === 1 ? '' : 's') +
       (res.startAt > 1 ? ', starting at label #' + res.startAt : '') + '.' + (res.overflows.length ? ' Check text fit for: ' + res.overflows.join(', ') : '');
   });
 
@@ -291,6 +321,8 @@
     var h = decodeHash(location.hash);
     if (!h) return;
     counts = h.counts;
+    if (h.template) $('template').value = h.template;
+    syncTemplateUI();
     if (h.start) $('start').value = h.start;
     saveLocal(); refreshRows();
     $('xfermsg').textContent = 'Loaded counts from the shared inventory link.';
@@ -298,5 +330,5 @@
   });
 
   // Expose for automated tests.
-  window.PlantInventory = { encodeHash: encodeHash, decodeHash: decodeHash, toCSV: toCSV, importCSV: importCSV, getCounts: function () { return counts; } };
+  window.PlantInventory = { encodeHash: encodeHash, decodeHash: decodeHash, toCSV: toCSV, importCSV: importCSV, getCounts: function () { return counts; }, getTemplate: function () { return currentTemplate().id; } };
 })();
